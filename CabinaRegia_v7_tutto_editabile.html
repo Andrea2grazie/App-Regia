@@ -1,0 +1,253 @@
+
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cabina Regia">
+<title>Cabina di Regia</title>
+<style>
+:root{--blu:#0b5cab;--bg:#f3f5f7;--card:#fff;--text:#18212b;--muted:#667085;--green:#27ae60;--red:#d64545}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#0b5cab,#073b70);color:white;padding:22px 18px;font-size:25px;font-weight:800;position:sticky;top:0;z-index:2}
+.page{display:none;padding:16px;padding-bottom:90px}
+.page.active{display:block}
+.tile,.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.tile,.clickable{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tile:active,.clickable:active{transform:scale(.99)}
+.small{color:var(--muted);font-size:13px;line-height:1.35}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.title{font-size:17px;font-weight:800}
+.badge{font-size:12px;background:#eef4ff;color:#0b3d75;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.progress{height:9px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:12px 0 7px}
+.bar{height:100%;background:var(--green)}
+button{border:0;border-radius:12px;padding:11px 14px;font-weight:750;background:var(--blu);color:white}
+button.secondary{background:#e5e7eb;color:#111827}
+button.danger{background:var(--red)}
+.fab{position:fixed;right:20px;bottom:22px;width:60px;height:60px;border-radius:50%;font-size:34px;line-height:0;box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:3}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:12px;margin:6px 0 12px;font-size:16px;background:white}
+textarea{min-height:90px}
+label{font-size:13px;color:var(--muted);font-weight:700}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.timeline{border-left:3px solid #d9e3ef;margin-left:6px;padding-left:13px}
+.timelineItem{margin-bottom:13px}
+.homeIcon{font-size:26px}
+.empty{text-align:center;color:var(--muted);padding:25px}
+</style>
+</head>
+<body>
+<header>🏗️ Cabina di Regia</header>
+
+<section id="home" class="page active">
+  <div class="tile" onclick="openSection('opere')">
+    <div class="row"><div><div class="homeIcon">🏗️</div><h2>Opere</h2><div class="small">Lavori pubblici e grandi interventi</div></div><div class="badge" id="countOpere">0</div></div>
+  </div>
+  <div class="tile" onclick="openSection('manutenzioni')">
+    <div class="row"><div><div class="homeIcon">🔧</div><h2>Manutenzioni</h2><div class="small">Interventi ordinari e straordinari</div></div><div class="badge" id="countManutenzioni">0</div></div>
+  </div>
+  <div class="tile" onclick="openSection('urbanistica')">
+    <div class="row"><div><div class="homeIcon">📐</div><h2>Urbanistica</h2><div class="small">Piani, pratiche e pianificazione</div></div><div class="badge" id="countUrbanistica">0</div></div>
+  </div>
+</section>
+
+<section id="listPage" class="page">
+  <div class="actions"><button class="secondary" onclick="showPage('home')">← Home</button></div>
+  <h2 id="listTitle"></h2>
+  <div id="itemList"></div>
+  <button class="fab" onclick="newItem()">+</button>
+</section>
+
+<section id="detail" class="page">
+  <div class="actions">
+    <button class="secondary" onclick="openSection(currentSection)">← Indietro</button>
+    <button onclick="editItem()">✏️ Modifica</button>
+  </div>
+  <div class="card">
+    <div class="badge" id="dStato"></div>
+    <h2 id="dNome"></h2>
+    <div class="progress"><div class="bar" id="dBar"></div></div>
+    <div class="small" id="dAv"></div>
+  </div>
+  <div class="card">
+    <h3>Dettagli</h3>
+    <p><b>Tipo:</b> <span id="dTipo"></span></p>
+    <p><b>Prossima azione:</b><br><span id="dProssima"></span></p>
+    <p><b>Note:</b><br><span id="dNote"></span></p>
+  </div>
+  <div class="card">
+    <h3>Cronologia</h3>
+    <div class="timeline" id="dCronologia"></div>
+  </div>
+</section>
+
+<section id="formPage" class="page">
+  <button class="secondary" onclick="cancelForm()">← Annulla</button>
+  <h2 id="formTitle">Nuova voce</h2>
+
+  <label>Nome</label>
+  <input id="fNome" placeholder="Es. Rifacimento marciapiede via Cimabue">
+
+  <label>Tipo</label>
+  <input id="fTipo" placeholder="Es. Strada, fognature, PUC, pratica urbanistica">
+
+  <label>Stato</label>
+  <select id="fStato">
+    <option>Da avviare</option>
+    <option>In corso</option>
+    <option>In attesa</option>
+    <option>Sospesa</option>
+    <option>Conclusa</option>
+  </select>
+
+  <label>Stato di avanzamento (%)</label>
+  <input id="fAv" type="number" min="0" max="100" placeholder="0-100">
+
+  <label>Prossima azione</label>
+  <textarea id="fProssima" placeholder="Es. sopralluogo, affidamento, verifica tecnica, conferenza di servizio..."></textarea>
+
+  <label>Note aggiornamento</label>
+  <textarea id="fNote" placeholder="Scrivi l'aggiornamento o le note generali"></textarea>
+
+  <div class="actions">
+    <button onclick="saveItem()">Salva</button>
+    <button class="danger" id="deleteBtn" onclick="deleteItem()">Elimina</button>
+  </div>
+</section>
+
+<script>
+const STORAGE_KEY = "cabinaRegia_v7_tutto_editabile";
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+let currentSection = "opere";
+let currentIndex = null;
+let editingIndex = null;
+
+if(!data){
+  data = {
+    opere:[
+      {nome:"Piscina comunale", tipo:"Impianto sportivo", stato:"In corso", avanzamento:35, prossima:"Verifica prossimi passaggi amministrativi.", note:"Scheda iniziale.", cronologia:[{data:today(), testo:"Voce creata."}]},
+      {nome:"Via San Giovanni", tipo:"Viabilità", stato:"In corso", avanzamento:90, prossima:"Completamento segnaletica e chiusura intervento.", note:"Asfaltatura sostanzialmente completata.", cronologia:[{data:today(), testo:"Voce creata."}]}
+    ],
+    manutenzioni:[
+      {nome:"Rifacimento marciapiede via Cimabue", tipo:"Marciapiede", stato:"Da avviare", avanzamento:0, prossima:"Programmare sopralluogo e valutazione tecnica.", note:"", cronologia:[{data:today(), testo:"Voce creata."}]},
+      {nome:"Sistemazione fognature via Don Merella", tipo:"Fognature", stato:"Da avviare", avanzamento:0, prossima:"Verifica tecnica sulla rete fognaria.", note:"", cronologia:[{data:today(), testo:"Voce creata."}]},
+      {nome:"Sistemazione fognature via Giotto", tipo:"Fognature", stato:"Da avviare", avanzamento:0, prossima:"Verifica tecnica sulla rete fognaria.", note:"", cronologia:[{data:today(), testo:"Voce creata."}]},
+      {nome:"Aggiunta pozzetti in via Dore", tipo:"Pozzetti", stato:"Da avviare", avanzamento:0, prossima:"Individuare punti di inserimento dei pozzetti.", note:"", cronologia:[{data:today(), testo:"Voce creata."}]}
+    ],
+    urbanistica:[
+      {nome:"Revisione del PUC", tipo:"Piano Urbanistico Comunale", stato:"Da avviare", avanzamento:0, prossima:"Avviare ricognizione preliminare e definire percorso tecnico-amministrativo.", note:"", cronologia:[{data:today(), testo:"Voce creata."}]}
+    ]
+  };
+  persist();
+}
+
+function today(){ return new Date().toLocaleDateString("it-IT"); }
+function persist(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  document.getElementById("countOpere").textContent = data.opere.length;
+  document.getElementById("countManutenzioni").textContent = data.manutenzioni.length;
+  document.getElementById("countUrbanistica").textContent = data.urbanistica.length;
+}
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  persist();
+  window.scrollTo(0,0);
+}
+function titleFor(section){
+  return section === "opere" ? "Opere" : section === "manutenzioni" ? "Manutenzioni" : "Urbanistica";
+}
+function openSection(section){
+  currentSection = section;
+  document.getElementById("listTitle").textContent = titleFor(section);
+  renderList();
+  showPage("listPage");
+}
+function renderList(){
+  const arr = data[currentSection];
+  let html="";
+  arr.forEach((o,i)=>{
+    html += `<div class="card clickable" onclick="openItem(${i})">
+      <div class="row"><div class="title">${escapeHtml(o.nome)}</div><div class="badge">${escapeHtml(o.stato)}</div></div>
+      <div class="small">${escapeHtml(o.tipo || "Voce")}</div>
+      <div class="progress"><div class="bar" style="width:${Number(o.avanzamento||0)}%"></div></div>
+      <div class="small">${Number(o.avanzamento||0)}% · ${escapeHtml(o.prossima || "Nessuna prossima azione inserita")}</div>
+    </div>`;
+  });
+  document.getElementById("itemList").innerHTML = html || `<div class="card empty">Nessuna voce inserita. Premi + per aggiungerne una.</div>`;
+}
+function openItem(i){
+  currentIndex = i;
+  const o = data[currentSection][i];
+  document.getElementById("dNome").textContent = o.nome;
+  document.getElementById("dStato").textContent = o.stato || "—";
+  document.getElementById("dTipo").textContent = o.tipo || "—";
+  document.getElementById("dAv").textContent = "Avanzamento: " + Number(o.avanzamento||0) + "%";
+  document.getElementById("dBar").style.width = Number(o.avanzamento||0) + "%";
+  document.getElementById("dProssima").textContent = o.prossima || "—";
+  document.getElementById("dNote").textContent = o.note || "—";
+  document.getElementById("dCronologia").innerHTML = (o.cronologia || []).slice().reverse().map(c=>`<div class="timelineItem"><b>${escapeHtml(c.data)}</b><br>${escapeHtml(c.testo)}</div>`).join("") || "Nessun aggiornamento.";
+  showPage("detail");
+}
+function newItem(){
+  editingIndex = null;
+  document.getElementById("formTitle").textContent = "Nuova voce · " + titleFor(currentSection);
+  document.getElementById("deleteBtn").style.display = "none";
+  fNome.value=""; fTipo.value=""; fStato.value="Da avviare"; fAv.value="0"; fProssima.value=""; fNote.value="";
+  showPage("formPage");
+}
+function editItem(){
+  editingIndex = currentIndex;
+  const o = data[currentSection][editingIndex];
+  document.getElementById("formTitle").textContent = "Modifica · " + titleFor(currentSection);
+  document.getElementById("deleteBtn").style.display = "inline-block";
+  fNome.value=o.nome||""; fTipo.value=o.tipo||""; fStato.value=o.stato||"Da avviare"; fAv.value=Number(o.avanzamento||0); fProssima.value=o.prossima||""; fNote.value=o.note||"";
+  showPage("formPage");
+}
+function saveItem(){
+  const nome = fNome.value.trim();
+  if(!nome){ alert("Inserisci il nome."); return; }
+  let av = Math.max(0, Math.min(100, Number(fAv.value||0)));
+  const updated = {nome, tipo:fTipo.value.trim(), stato:fStato.value, avanzamento:av, prossima:fProssima.value.trim(), note:fNote.value.trim()};
+  if(editingIndex === null){
+    updated.cronologia = [{data:today(), testo:"Voce creata. Avanzamento iniziale: " + av + "%."}];
+    if(updated.note) updated.cronologia.push({data:today(), testo:updated.note});
+    data[currentSection].unshift(updated);
+    persist();
+    openSection(currentSection);
+  } else {
+    const old = data[currentSection][editingIndex];
+    let changes = [];
+    if(Number(old.avanzamento||0) !== av) changes.push("avanzamento da " + Number(old.avanzamento||0) + "% a " + av + "%");
+    if(old.stato !== updated.stato) changes.push("stato da " + old.stato + " a " + updated.stato);
+    if(old.prossima !== updated.prossima) changes.push("prossima azione aggiornata");
+    if(old.note !== updated.note) changes.push("note aggiornate");
+    data[currentSection][editingIndex] = {...old, ...updated};
+    if(!data[currentSection][editingIndex].cronologia) data[currentSection][editingIndex].cronologia=[];
+    data[currentSection][editingIndex].cronologia.push({data:today(), testo: changes.length ? "Modifica: " + changes.join(", ") + "." : "Scheda salvata senza variazioni rilevanti."});
+    if(updated.note && updated.note !== old.note) data[currentSection][editingIndex].cronologia.push({data:today(), testo:updated.note});
+    persist();
+    openItem(editingIndex);
+  }
+}
+function deleteItem(){
+  if(editingIndex === null) return;
+  if(confirm("Eliminare questa voce?")){
+    data[currentSection].splice(editingIndex,1);
+    editingIndex=null; currentIndex=null;
+    persist();
+    openSection(currentSection);
+  }
+}
+function cancelForm(){
+  if(editingIndex === null) openSection(currentSection);
+  else openItem(editingIndex);
+}
+function escapeHtml(str){
+  return String(str ?? "").replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s]));
+}
+persist();
+</script>
+</body>
+</html>
